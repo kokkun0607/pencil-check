@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>6面鉛筆 偏り検定シミュレーター</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#fff;--bg-sub:#f4f3ee;--bg-green:#e1f5ee;--text:#1a1a18;--text-2:#5f5e5a;--text-3:#888780;--border:rgba(0,0,0,.13);--border-2:rgba(0,0,0,.25);--r-md:8px;--r-lg:12px}
+@media(prefers-color-scheme:dark){:root{--bg:#1e1e1c;--bg-sub:#2a2a28;--bg-green:#0a2e20;--text:#f0ede6;--text-2:#b4b2a9;--text-3:#73726c;--border:rgba(255,255,255,.12);--border-2:rgba(255,255,255,.22)}}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg-sub);color:var(--text);min-height:100vh;padding:2rem 1rem}
+.container{max-width:720px;margin:0 auto}
+h1{font-size:22px;font-weight:500;margin-bottom:6px}
+.subtitle{font-size:14px;color:var(--text-2);margin-bottom:2rem}
+.card{background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-lg);padding:1rem 1.25rem;margin-bottom:1.25rem}
+.card-title{font-size:14px;font-weight:500;margin-bottom:4px}
+.card-hint{font-size:12px;color:var(--text-2);margin-bottom:14px}
+.face-row{display:flex;gap:10px;justify-content:center;margin-bottom:14px}
+.face-btn{width:52px;height:52px;border-radius:var(--r-md);font-size:20px;font-weight:500;cursor:pointer;transition:transform .1s;border-width:2px;border-style:solid}
+.face-btn:active{transform:scale(.93)}
+.face-btn.fair{border-color:#888780;color:#888780;background:var(--bg-sub)}
+.face-btn.high{border-color:#d85a30;color:#d85a30;background:#faece7}
+.face-btn.low{border-color:#3266ad;color:#3266ad;background:#e6f1fb}
+@media(prefers-color-scheme:dark){.face-btn.high{background:#3a1a0e}.face-btn.low{background:#0e2240}}
+.legend{display:flex;gap:16px;justify-content:center;font-size:12px;color:var(--text-2)}
+.legend span{display:flex;align-items:center;gap:5px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.test-panel{background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-lg);padding:1rem 1.25rem;margin-bottom:1rem}
+.panel-header{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.badge{font-size:12px;font-weight:500;padding:2px 10px;border-radius:var(--r-md)}
+.badge-high{background:#faece7;color:#d85a30}
+.badge-low{background:#e6f1fb;color:#3266ad}
+@media(prefers-color-scheme:dark){.badge-high{background:#3a1a0e;color:#f0997b}.badge-low{background:#0e2240;color:#85b7eb}}
+.panel-meta{font-size:13px;color:var(--text-2)}
+.input-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.input-row label{font-size:13px;color:var(--text-2)}
+input[type=number]{width:68px;text-align:center;font-size:16px;font-weight:500;padding:6px 4px;border:.5px solid var(--border-2);border-radius:var(--r-md);background:var(--bg);color:var(--text);outline:none}
+input[type=number]:focus{border-color:#3266ad;box-shadow:0 0 0 2px rgba(50,102,173,.2)}
+button{padding:8px 18px;border-radius:var(--r-md);border:.5px solid var(--border-2);background:var(--bg);color:var(--text);font-size:13px;cursor:pointer;transition:background .15s}
+button:hover{background:var(--bg-sub)}
+button:active{transform:scale(.98)}
+button.primary{background:#1d9e75;color:#fff;border-color:transparent;font-weight:500}
+button.primary:hover{background:#0f6e56}
+.empty-hint{font-size:13px;color:var(--text-3);text-align:center;padding:1.25rem}
+.result-section{margin-top:1.25rem}
+.split-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border-radius:var(--r-md);overflow:hidden;margin-bottom:12px}
+.split-cell{background:var(--bg-sub);padding:14px;text-align:center}
+.split-label{font-size:12px;color:var(--text-2);margin-bottom:4px}
+.split-num{font-size:26px;font-weight:500}
+.split-pct{font-size:13px;font-weight:500}
+.split-tag{font-size:11px;color:var(--text-3);margin-top:2px}
+.col-red{color:#d85a30}.col-gray{color:var(--text-2)}
+.meta-row{font-size:12px;color:var(--text-3);text-align:right;margin-bottom:14px}
+.verdict-row{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:var(--r-md);margin-bottom:6px}
+.verdict-label{font-size:13px;color:var(--text-2)}
+.verdict-val{font-size:13px;font-weight:500}
+.verdict-bg-5{background:#faece7}.verdict-bg-1{background:#faeeda}.verdict-bg-01{background:#eeedfe}.verdict-bg-n{background:var(--bg-sub)}
+.verdict-col-5{color:#d85a30}.verdict-col-1{color:#ba7517}.verdict-col-01{color:#533ab7}.verdict-col-n{color:var(--text-2)}
+@media(prefers-color-scheme:dark){.verdict-bg-5{background:#3a1a0e}.verdict-bg-1{background:#3a2800}.verdict-bg-01{background:#1e1a40}}
+.toggle-btn-wrap{margin-top:14px}
+#table-section{margin-top:14px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead tr{border-bottom:.5px solid var(--border)}
+th{padding:6px 8px;color:var(--text-2);font-weight:500;text-align:right}
+th:first-child{text-align:center}
+tbody tr{border-bottom:.5px solid var(--border)}
+td{padding:5px 8px;text-align:right}
+td:first-child{text-align:center}
+tr.obs-row{background:var(--bg-green)}
+tr.pval-row{background:rgba(159,225,203,.15)}
+.green-text{color:#0f6e56;font-weight:500}
+.red-text{color:#d85a30}
+.chart-legend{font-size:12px;color:var(--text-2);margin-bottom:6px;display:flex;gap:14px;flex-wrap:wrap}
+.chart-legend span{display:flex;align-items:center;gap:4px}
+.sq{width:10px;height:10px;border-radius:2px;display:inline-block}
+.chart-wrap{position:relative;width:100%;height:220px}
+#loading-msg{display:none;text-align:center;padding:2rem;font-size:14px;color:var(--text-2)}
+footer{margin-top:3rem;text-align:center;font-size:12px;color:var(--text-3)}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>6面鉛筆 偏り検定シミュレーター</h1>
+<p class="subtitle">帰無仮説「各面は公平に出る（p₀ = 面数/6）」を100万回シミュレーションで検証します</p>
+<div class="card">
+<div class="card-title">面を選んでカテゴリを割り当て</div>
+<div class="card-hint">クリックで切り替え：公平 → 出やすい → 出にくい</div>
+<div class="face-row" id="face-btns"></div>
+<div class="legend">
+<span><span class="dot" style="background:#888780"></span>公平</span>
+<span><span class="dot" style="background:#d85a30"></span>出やすい</span>
+<span><span class="dot" style="background:#3266ad"></span>出にくい</span>
+</div>
+</div>
+<div id="test-panels"></div>
+<div id="loading-msg">シミュレーション中...</div>
+<div id="result-section" class="result-section" style="display:none">
+<div class="card">
+<div class="card-title" id="result-title">シミュレーション結果</div>
+<div class="split-grid" style="margin-top:12px">
+<div class="split-cell"><div class="split-label" id="geq-label">—</div><div class="split-num col-red" id="geq-count">—</div><div class="split-pct col-red" id="geq-pct">—</div><div class="split-tag">← p値</div></div>
+<div class="split-cell"><div class="split-label" id="lt-label">—</div><div class="split-num col-gray" id="lt-count">—</div><div class="split-pct col-gray" id="lt-pct">—</div><div class="split-tag">&emsp;</div></div>
+</div>
+<div class="meta-row">合計 1,000,000 回のシミュレーション／期待値 <span id="res-exp">—</span>回</div>
+<div style="font-size:13px;font-weight:500;margin-bottom:8px">判定</div>
+<div id="verdicts"></div>
+<div class="toggle-btn-wrap"><button id="toggle-table-btn" onclick="toggleTable()" style="width:100%">回数ごとの一覧を表示</button></div>
+<div id="table-section" style="display:none">
+<table><thead><tr><th>回数</th><th>シミュレーション回数</th><th>割合</th><th>累積（p値方向）</th></tr></thead><tbody id="table-body"></tbody></table>
+</div>
+</div>
+<div class="chart-legend">
+<span><span class="sq" style="background:#1d9e75"></span>観測値</span>
+<span><span class="sq" style="background:#9fe1cb"></span>p値の範囲</span>
+<span><span class="sq" style="background:#b4b2a9"></span>その他</span>
+</div>
+<div class="chart-wrap"><canvas id="distChart" role="img" aria-label="シミュレーション結果の分布">分布グラフ</canvas></div>
+</div>
+<footer>帰無仮説検定 / モンテカルロ法（100万試行）/ n = 30</footer>
+</div>
+<script>
+const states=[0,0,0,0,0,0];
+let chartObj=null,lastBins=[],lastObs=0,lastType=1,tableVisible=false;
+function renderFaceBtns(){
+  const el=document.getElementById('face-btns');el.innerHTML='';
+  const cls={0:'fair',1:'high','-1':'low'};
+  for(let i=0;i<6;i++){
+    const btn=document.createElement('button');
+    btn.className='face-btn '+cls[states[i]];btn.textContent=i+1;
+    btn.onclick=()=>{states[i]=states[i]===0?1:states[i]===1?-1:0;renderFaceBtns();renderPanels();document.getElementById('result-section').style.display='none';};
+    el.appendChild(btn);
+  }
+}
+function renderPanels(){
+  const el=document.getElementById('test-panels');
+  const groups=[{type:1,label:'出やすい',badgeCls:'badge-high',tail:'右側検定'},{type:-1,label:'出にくい',badgeCls:'badge-low',tail:'左側検定'}];
+  let html='';
+  groups.forEach(g=>{
+    const faces=states.map((s,i)=>s===g.type?i+1:null).filter(v=>v!==null);
+    if(!faces.length)return;
+    const p0=faces.length/6;const exp=(30*p0).toFixed(1);
+    html+='<div class="test-panel"><div class="panel-header"><span class="badge '+g.badgeCls+'">'+g.label+'</span><span class="panel-meta">面 '+faces.join('・')+'　p₀ = '+faces.length+'/6　'+g.tail+'　期待値 '+exp+'回</span></div><div class="input-row"><label>30投中</label><input type="number" id="obs-'+g.type+'" min="0" max="30" value="'+Math.round(30*p0)+'"><label>回出た</label><button class="primary" onclick="runTest('+g.type+','+faces.length+')" style="margin-left:auto">100万回で検証</button></div></div>';
+  });
+  if(!html)html='<div class="empty-hint">面をクリックして出やすい・出にくいを選んでください</div>';
+  el.innerHTML=html;
+}
+function toggleTable(){tableVisible=!tableVisible;document.getElementById('table-section').style.display=tableVisible?'block':'none';document.getElementById('toggle-table-btn').textContent=tableVisible?'一覧を閉じる':'回数ごとの一覧を表示';if(tableVisible)buildTable();}
+function buildTable(){
+  const TRIALS=lastBins.reduce((a,b)=>a+b,0);const tbody=document.getElementById('table-body');tbody.innerHTML='';
+  const rows=lastBins.map((cnt,i)=>({i,cnt,pct:cnt/TRIALS*100}));
+  const ordered=lastType===1?[...rows].reverse():rows;let cumul=0;
+  ordered.forEach(({i,cnt,pct})=>{cumul+=pct;const isObs=i===lastObs;const inPval=lastType===1?i>=lastObs:i<=lastObs;const rowCls=isObs?'obs-row':inPval?'pval-row':'';tbody.innerHTML+='<tr class="'+rowCls+'"><td class="'+(isObs?'green-text':'')+'">'+(i)+'回'+(isObs?' ←観測値':'')+' </td><td>'+cnt.toLocaleString()+'</td><td>'+pct.toFixed(3)+'%</td><td class="'+(inPval?'red-text':'')+'">'+cumul.toFixed(3)+'%</td></tr>';});
+}
+function runTest(type,faceCount){
+  const obsEl=document.getElementById('obs-'+type);if(!obsEl)return;
+  const obs=parseInt(obsEl.value);const N=30,TRIALS=1000000,p=faceCount/6;
+  if(isNaN(obs)||obs<0||obs>N){alert('0〜30の整数を入力してください');return;}
+  document.getElementById('result-section').style.display='none';
+  document.getElementById('loading-msg').style.display='block';tableVisible=false;
+  setTimeout(()=>{
+    const bins=new Array(N+1).fill(0);let geq=0;
+    for(let t=0;t<TRIALS;t++){let c=0;for(let i=0;i<N;i++)if(Math.random()<p)c++;bins[c]++;if(type===1?c>=obs:c<=obs)geq++;}
+    lastBins=[...bins];lastObs=obs;lastType=type;
+    const lt=TRIALS-geq;const pval=geq/TRIALS;
+    const dir=type===1?'以上':'以下';const opp=type===1?'未満':'より多い';
+    document.getElementById('result-title').textContent='観測値 '+obs+'回 のシミュレーション結果';
+    document.getElementById('geq-label').textContent=obs+'回'+dir;
+    document.getElementById('geq-count').textContent=geq.toLocaleString()+'回';
+    document.getElementById('geq-pct').textContent=(pval*100).toFixed(3)+'%';
+    document.getElementById('lt-label').textContent=obs+'回'+opp;
+    document.getElementById('lt-count').textContent=lt.toLocaleString()+'回';
+    document.getElementById('lt-pct').textContent=((lt/TRIALS)*100).toFixed(3)+'%';
+    document.getElementById('res-exp').textContent=(N*p).toFixed(1);
+    document.getElementById('toggle-table-btn').textContent='回数ごとの一覧を表示';
+    document.getElementById('table-section').style.display='none';
+    const levels=[{alpha:.05,label:'5%',bgCls:'verdict-bg-5',colCls:'verdict-col-5'},{alpha:.01,label:'1%',bgCls:'verdict-bg-1',colCls:'verdict-col-1'},{alpha:.001,label:'0.1%',bgCls:'verdict-bg-01',colCls:'verdict-col-01'}];
+    const vEl=document.getElementById('verdicts');vEl.innerHTML='';
+    levels.forEach(l=>{const rej=pval<=l.alpha;vEl.innerHTML+='<div class="verdict-row '+(rej?l.bgCls:'verdict-bg-n')+'"><span class="verdict-label">有意水準 '+l.label+'</span><span class="verdict-val '+(rej?l.colCls:'verdict-col-n')+'">'+(rej?'✓ 棄却（偏りあり）':'棄却されず')+'</span></div>';});
+    const barColors=bins.map((_,i)=>i===obs?'#1d9e75':(type===1?i>obs:i<obs)?'#9fe1cb':'#b4b2a9');
+    if(chartObj)chartObj.destroy();
+    chartObj=new Chart(document.getElementById('distChart').getContext('2d'),{type:'bar',data:{labels:Array.from({length:N+1},(_,i)=>String(i)),datasets:[{data:bins,backgroundColor:barColors,borderRadius:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:'30投中の出現回数',font:{size:12}},ticks:{maxTicksLimit:16}},y:{title:{display:true,text:'回数',font:{size:12}},beginAtZero:true}},animation:{duration:300}}});
+    document.getElementById('loading-msg').style.display='none';
+    document.getElementById('result-section').style.display='block';
+  },50);
+}
+renderFaceBtns();renderPanels();
+</script>
+</body>
+</html>
